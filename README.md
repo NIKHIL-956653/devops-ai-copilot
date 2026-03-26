@@ -1,125 +1,155 @@
 # DevOps AI Copilot 🤖
 
-An intelligent RAG-based AI system that understands 
-CI/CD pipelines and analyzes failed logs to suggest fixes.
+An intelligent RAG-based system that understands CI/CD pipelines and analyzes runtime failures to provide context-aware debugging and remediation.
 
-## What It Does
+---
 
-- Reads and understands your DevOps pipeline files
-- Answers questions in plain English about your pipelines
-- Analyzes failed CI/CD logs and suggests exact fixes
-- References your actual pipeline files in every answer
+## 🚀 Overview
 
-## Tech Stack
+DevOps AI Copilot is designed to reduce the time engineers spend debugging CI/CD failures by combining:
 
-- Python
-- Sentence Transformers (all-MiniLM-L6-v2)
-- FAISS (Vector Store)
-- Google Gemini (via OpenRouter)
-- LangChain concepts (RAG pipeline)
+* Pipeline understanding (Jenkinsfiles, Kubernetes YAML, Docker configs)
+* Semantic retrieval (FAISS + embeddings)
+* LLM-based reasoning for intelligent answers and fixes
 
-## Project Structure
+Instead of manually scanning logs and pipeline files, the system provides **direct, contextual insights** into failures.
+
+---
+
+## 🧠 Core Capabilities
+
+* Understands CI/CD pipeline structure from source files
+* Answers natural language questions about pipeline behavior
+* Retrieves relevant pipeline stages using semantic search
+* Analyzes failed logs and maps them to pipeline stages
+* Suggests root cause and actionable fixes
+
+---
+
+## ⚙️ Tech Stack
+
+* **Python**
+* **Sentence Transformers (all-MiniLM-L6-v2)** — embeddings
+* **FAISS** — vector database
+* **OpenRouter (Gemma 3 / LLMs)** — response generation
+* **RAG Architecture** — retrieval + reasoning pipeline
+
+---
+
+## 🧩 System Architecture
+
+```
+Pipeline Files (Jenkinsfile, YAML, Scripts)
+                ↓
+        Semantic Chunking
+                ↓
+        Embeddings (MiniLM)
+                ↓
+        FAISS Vector Store
+                ↓
+        Retrieval Engine
+                ↓
+        LLM (Gemma via OpenRouter)
+                ↓
+     Context-Aware Answers / Fixes
+```
+
+---
+
+## 📁 Project Structure
+
 ```
 devops-ai-copilot/
 ├── data/                  → DevOps project files
-│   ├── project-06/        → CI/CD Pipeline project
-│   ├── project-38/        → FullStack Blogging App
-│   └── project-39/        → Wanderlust 3-Tier App
-├── ingestion/
-│   ├── file_loader.py     → Loads pipeline files
-│   ├── chunker.py         → Semantic chunking
-│   ├── embedder.py        → Vector embeddings
-│   └── retriever.py       → FAISS search
-├── vector_store/          → FAISS index (auto-generated)
-├── test_logs/             → Sample failed CI/CD logs
-├── main.py                → Phase 1+2: Ingest + Embed
-├── phase3_query.py        → Phase 3: RAG Query System
-└── log_analyzer.py        → Phase 4: Log Analyzer
+├── ingestion/             → data processing modules
+├── vector_store/          → FAISS index
+├── test_logs/             → sample CI/CD failure logs
+├── main.py                → ingestion + embedding
+├── phase3_query.py        → RAG query system
+└── log_analyzer.py        → log analysis engine
 ```
 
-## Phases Built
+---
+
+## 🧪 Implementation Phases
 
 ### Phase 1 — Data Ingestion + Chunking ✅
-- Loads Jenkinsfiles, YAML, Shell scripts, Dockerfiles
-- Smart semantic chunking (not fixed size)
-- 16 files → 66 meaningful chunks
+
+* Parsed Jenkinsfiles, YAML, shell scripts
+* Implemented semantic chunking by pipeline stages and config blocks
+* Generated 66 meaningful chunks from 16 files
+
+---
 
 ### Phase 2 — Embeddings + Vector Store ✅
-- Converts chunks to vectors using sentence-transformers
-- Stores in FAISS index for similarity search
-- 66 vectors stored and validated
+
+* Converted chunks into embeddings using MiniLM
+* Stored vectors in FAISS
+* Enabled semantic similarity search
+
+---
 
 ### Phase 3 — RAG Query System ✅
-- Ask questions in plain English
-- Retrieves relevant pipeline chunks
-- Gemini LLM generates intelligent answers
+
+* Natural language queries mapped to relevant pipeline context
+* Retrieved top-k chunks from FAISS
+* LLM generates context-grounded responses
+
+---
 
 ### Phase 4 — CI/CD Log Analyzer ✅
-- Paste any failed Jenkins/K8s log
-- AI detects error type automatically
-- Suggests exact fix with code examples
-- References your actual pipeline files
 
-## Example Queries
+* Accepts failed pipeline logs
+* Identifies error type and related pipeline stage
+* Suggests root cause and fixes
+* References exact pipeline files
+
+---
+
+## 💡 Example Queries
+
 ```
-"Which stage builds the Docker image?"
-"What registry is used in project-06?"
-"Which projects use SonarQube?"
-"What is the deployment namespace?"
+Which stage builds the Docker image?
+Which projects use SonarQube?
+How is the application deployed to Kubernetes?
 ```
 
-## Example Log Analysis
+---
 
-Input — paste a failed log:
+## 🔍 Example Log Analysis
+
+**Input:**
+
 ```
 ERROR: failed to solve: error getting credentials
-error: unauthorized: authentication required
-FATAL: Docker Publish failed
+unauthorized: authentication required
 ```
 
-Output — AI responds:
+**Output:**
+
 ```
-ISSUE: Docker credential authentication failed
-ROOT CAUSE: jfrog_cred secret misconfigured
-FIX: Verify credentials in Jenkins
-     Wrap docker build in withDockerRegistry block
-REFERENCE: project-06/Jenkinsfile → stage: Docker Publish
-```
-
-## Setup
-```bash
-# Clone the repo
-git clone https://github.com/NIKHIL-956653/devops-ai-copilot.git
-cd devops-ai-copilot
-
-# Create virtual environment
-python -m venv venv
-venv\Scripts\activate
-
-# Install dependencies
-pip install -r requirements.txt
-
-# Add your API key
-cp .env.example .env
-# Edit .env and add your OpenRouter API key
-
-# Add your DevOps project files to data/
-# Then run
-python main.py          # Build knowledge base
-python phase3_query.py  # Ask questions
-python log_analyzer.py  # Analyze logs
+Issue: Docker authentication failure
+Stage: Docker Publish
+Root Cause: Missing/invalid credentials
+Fix:
+- Verify registry credentials in Jenkins
+- Use withDockerRegistry block
+Reference: project-06/Jenkinsfile
 ```
 
-## What I Learned
+---
 
-- RAG pipeline architecture from scratch
-- Semantic chunking strategies for DevOps files
-- Vector embeddings and similarity search
-- FAISS vector database
-- LLM integration via API
-- Real-world AI application development
+## 🎯 Key Learning Outcomes
 
-## Author
+* Designed a complete RAG pipeline from scratch
+* Applied semantic chunking for structured DevOps data
+* Built and validated vector-based retrieval
+* Integrated LLMs for context-aware reasoning
+* Developed an AI system for real-world DevOps debugging
 
-Nikhil — DevOps Engineer learning Gen AI
+---
+
+## 👨‍💻 Author
+
+Nikhil — DevOps Engineer exploring GenAI
 GitHub: https://github.com/NIKHIL-956653
