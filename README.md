@@ -1,21 +1,4 @@
-README.md — What It Is
-A README is the front page of your GitHub repository. When anyone visits your repo, first thing they see is the README.
-
-Why It Matters
-Recruiter visits your GitHub    
-        ↓
-Opens devops-ai-copilot repo
-        ↓
-Reads README
-        ↓
-Decides if you are worth
-interviewing in 30 seconds!
-
-Let Me Write It For You!
-Create the file first:
-powershellNew-Item README.md -ItemType File
-Then open it and paste this:
-markdown# DevOps AI Copilot 🤖
+# DevOps AI Copilot 🤖
 
 An intelligent RAG-based AI system that understands 
 CI/CD pipelines and analyzes failed logs to suggest fixes.
