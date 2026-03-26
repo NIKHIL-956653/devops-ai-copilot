@@ -12,7 +12,10 @@ from ingestion.retriever import load_vector_store, retrieve
 # ─────────────────────────────────────────────────────────────
 # CONFIG
 # ─────────────────────────────────────────────────────────────
-OPENROUTER_API_KEY = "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"   # paste your key here
+from dotenv import load_dotenv
+import os
+load_dotenv()
+OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY")
 MODEL              = "google/gemini-2.5-flash-lite-preview-09-2025"
 API_URL            = "https://openrouter.ai/api/v1/chat/completions"
 
