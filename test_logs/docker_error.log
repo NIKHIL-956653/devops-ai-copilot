@@ -1,0 +1,18 @@
+Started by user admin
+Running in Durably-resumable mode
+[Pipeline] Start of Pipeline
+[Pipeline] node
+Running on jenkins-agent in /home/jenkins/workspace/sample-app
+[Pipeline] stage
+[Pipeline] { (Docker Build)
++ docker build -t satishk.jfrog.io/satish-docker-local/sample_app:2.1.2 .
+Step 1/8 : FROM node:14-alpine
+Step 2/8 : WORKDIR /app
+Step 3/8 : COPY package*.json ./
+Step 4/8 : RUN npm install
+ERROR: failed to solve: error getting credentials
+dial tcp: connection refused
+[Pipeline] { (Docker Publish)
+error: unauthorized: authentication required
+FATAL: Docker Publish failed
+Build FAILED

@@ -1,0 +1,11 @@
+Started by user admin
+[Pipeline] stage
+[Pipeline] { (Deploy to Kubernetes)
++ kubectl apply -f deployment.yaml
++ kubectl rollout status deployment/sample-app-dep -n sample-app
+Waiting for deployment "sample-app-dep" rollout to finish
+error: container "sample-app" in pod is waiting to start: 
+ImagePullBackOff
+Error from server: pods "sample-app-dep" is not ready
+FATAL: Deploy to Kubernetes failed
+Build FAILED

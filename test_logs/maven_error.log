@@ -1,0 +1,12 @@
+Started by user admin
+[Pipeline] stage
+[Pipeline] { (Build)
++ mvn clean package
+[INFO] Scanning for projects...
+[ERROR] Failed to execute goal
+org.apache.maven.plugins:maven-compiler-plugin:3.8.1:compile
+[ERROR] Source option 5 is no longer supported. Use 7 or later.
+[ERROR] BUILD FAILURE
+[INFO] Total time: 5.432 s
+FATAL: stage Build failed
+Build FAILED
