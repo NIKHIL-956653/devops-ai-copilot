@@ -1,37 +1,30 @@
 # phase3_query.py
-# PURPOSE: RAG Query System — Phase 3
-# Takes a user question, retrieves relevant chunks from FAISS,
-# sends them to Llama 3 via OpenRouter, returns intelligent answer.
+# RAG Query System — using Ollama (local LLM)
 
 import sys
-import requests
+import ollama
 sys.path.insert(0, ".")
 
+from dotenv import load_dotenv
 from ingestion.retriever import load_vector_store, retrieve
 
-# ─────────────────────────────────────────────────────────────
-# CONFIG
-# ─────────────────────────────────────────────────────────────
-from dotenv import load_dotenv
-import os
 load_dotenv()
-OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY")
-MODEL              = "google/gemini-2.5-flash-lite-preview-09-2025"
-API_URL            = "https://openrouter.ai/api/v1/chat/completions"
+
+MODEL = "qwen2.5:14b"
 
 
 def ask(question: str, index, chunks: list) -> str:
     """
-    1. Retrieve top 3 relevant chunks from FAISS
-    2. Build a prompt with those chunks as context
-    3. Send to Llama 3 via OpenRouter
-    4. Return the answer
+    1. Retrieve top 5 relevant chunks from FAISS
+    2. Build prompt with context
+    3. Send to Ollama (local LLM)
+    4. Return answer
     """
 
     # Step 1: Retrieve relevant chunks
     results = retrieve(question, index, chunks, top_k=5)
 
-    # Step 2: Build context from chunks
+    # Step 2: Build context
     context = ""
     for i, chunk in enumerate(results, 1):
         context += f"\n--- Source {i}: {chunk['source']} | {chunk['label']} ---\n"
@@ -39,7 +32,7 @@ def ask(question: str, index, chunks: list) -> str:
         context += "\n"
 
     # Step 3: Build prompt
-    prompt = f"""You are a DevOps AI assistant. 
+    prompt = f"""You are a DevOps AI assistant.
 You have been given relevant sections from real CI/CD pipeline files as context.
 Answer the user question based ONLY on the context provided.
 If the answer is not in the context, say "I could not find this in the pipeline files."
@@ -52,35 +45,24 @@ QUESTION:
 
 ANSWER:"""
 
-    # Step 4: Call OpenRouter API
-    headers = {
-        "Authorization": f"Bearer {OPENROUTER_API_KEY}",
-        "Content-Type":  "application/json",
-    }
+    # Step 4: Call Ollama
+    response = ollama.chat(
+        model=MODEL,
+        messages=[{"role": "user", "content": prompt}]
+    )
 
-    body = {
-        "model": MODEL,
-        "messages": [
-            {"role": "user", "content": prompt}
-        ]
-    }
-
-    response = requests.post(API_URL, headers=headers, json=body)
-
-    if response.status_code != 200:
-        return f"API Error: {response.status_code} — {response.text}"
-
-    return response.json()["choices"][0]["message"]["content"]
+    return response["message"]["content"]
 
 
 def main():
     print("=" * 55)
     print("  DevOps AI Copilot — Phase 3: RAG Query System")
+    print("  Running on Ollama (local) — No API key needed!")
     print("=" * 55)
 
     print("\n  Loading vector store...")
     index, chunks = load_vector_store()
-    print(f"  Loaded {len(chunks)} chunks from FAISS.\n")
+    print(f"  Loaded {len(chunks)} chunks.\n")
 
     print("  Ask questions about your DevOps pipelines!")
     print("  Type 'exit' to quit.\n")

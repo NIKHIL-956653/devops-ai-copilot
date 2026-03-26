@@ -5,7 +5,6 @@
 # and suggests an exact fix using Gemini LLM.
 
 import sys
-import requests
 sys.path.insert(0, ".")
 
 from ingestion.retriever import load_vector_store, retrieve
@@ -16,9 +15,8 @@ from ingestion.retriever import load_vector_store, retrieve
 from dotenv import load_dotenv
 import os
 load_dotenv()
-OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY")
-MODEL              = "google/gemini-2.5-flash-lite"
-API_URL            = "https://openrouter.ai/api/v1/chat/completions"
+import ollama
+MODEL = "qwen2.5:14b"
 
 
 # ─────────────────────────────────────────────────────────────
@@ -116,24 +114,12 @@ REFERENCE:
 (which file/stage from the context is relevant)
 """
 
-    headers = {
-        "Authorization": f"Bearer {OPENROUTER_API_KEY}",
-        "Content-Type":  "application/json",
-    }
+    response = ollama.chat(
+        model=MODEL,
+        messages=[{"role": "user", "content": prompt}]
+    )
 
-    body = {
-        "model": MODEL,
-        "messages": [
-            {"role": "user", "content": prompt}
-        ]
-    }
-
-    response = requests.post(API_URL, headers=headers, json=body)
-
-    if response.status_code != 200:
-        return f"API Error: {response.status_code} — {response.text}"
-
-    return response.json()["choices"][0]["message"]["content"]
+    return response["message"]["content"]
 
 
 # ─────────────────────────────────────────────────────────────
