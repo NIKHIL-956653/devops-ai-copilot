@@ -1,0 +1,193 @@
+# app.py
+# DevOps AI Copilot — Streamlit UI
+# Run: streamlit run app.py
+
+import sys
+import streamlit as st
+sys.path.insert(0, ".")
+
+from ingestion.retriever import load_vector_store, retrieve
+from phase3_query        import ask
+from log_analyzer        import detect_errors, detect_failed_stage, analyze_with_llm
+
+# ─────────────────────────────────────────────────────────────
+# PAGE CONFIG
+# ─────────────────────────────────────────────────────────────
+st.set_page_config(
+    page_title = "DevOps AI Copilot",
+    page_icon  = "🤖",
+    layout     = "wide"
+)
+
+# ─────────────────────────────────────────────────────────────
+# LOAD VECTOR STORE ONCE
+# ─────────────────────────────────────────────────────────────
+@st.cache_resource
+def load_store():
+    return load_vector_store()
+
+index, chunks = load_store()
+
+# ─────────────────────────────────────────────────────────────
+# SIDEBAR
+# ─────────────────────────────────────────────────────────────
+with st.sidebar:
+    st.title("🤖 DevOps AI Copilot")
+    st.markdown("---")
+    st.markdown("### How to use")
+    st.markdown("""
+**Ask Questions tab:**
+- Type any question about your pipelines
+- Click Ask
+- Get AI answer with sources
+
+**Analyze Logs tab:**
+- Paste your failed CI/CD log
+- Click Analyze
+- Get root cause and fix
+""")
+    st.markdown("---")
+    st.markdown("### Knowledge Base")
+    st.success(f"✅ {len(chunks)} chunks loaded")
+    st.markdown("""
+- project-06 (CI/CD Pipeline)
+- project-38 (Blogging App)
+- project-39 (Wanderlust)
+""")
+    st.markdown("---")
+    st.caption("Built with RAG + Gemini + FAISS")
+
+# ─────────────────────────────────────────────────────────────
+# MAIN TITLE
+# ─────────────────────────────────────────────────────────────
+st.title("🤖 DevOps AI Copilot")
+st.caption("Ask questions about your pipelines or analyze failed CI/CD logs")
+st.markdown("---")
+
+# ─────────────────────────────────────────────────────────────
+# TABS
+# ─────────────────────────────────────────────────────────────
+tab1, tab2 = st.tabs(["💬 Ask Questions", "🔍 Analyze Logs"])
+
+
+# ─────────────────────────────────────────────────────────────
+# TAB 1 — ASK QUESTIONS
+# ─────────────────────────────────────────────────────────────
+with tab1:
+    st.subheader("Ask anything about your pipelines")
+
+    question = st.text_input(
+        "Your question:",
+        placeholder="Which stage builds the Docker image?"
+    )
+
+    show_sources = st.checkbox("Show retrieved sources", value=False)
+
+    if st.button("Ask", type="primary", key="ask_btn"):
+        if not question.strip():
+            st.warning("Please enter a question!")
+        else:
+            with st.spinner("Searching knowledge base and generating answer..."):
+                # Get answer
+                answer = ask(question, index, chunks)
+
+                # Get sources
+                sources = retrieve(question, index, chunks, top_k=3)
+
+            # Show answer
+            st.markdown("### Answer")
+            st.success(answer)
+
+            # Show sources if checked
+            if show_sources:
+                st.markdown("### Retrieved Sources")
+                for i, source in enumerate(sources, 1):
+                    with st.expander(f"Source {i} — {source['source']} | {source['label']} | Score: {source['score']}"):
+                        st.code(source["content"][:400])
+
+    # Example questions
+    st.markdown("---")
+    st.markdown("#### Example Questions")
+    examples = [
+        "Which stage builds the Docker image?",
+        "What registry is used in project-06?",
+        "Which projects use SonarQube?",
+        "What is the deployment namespace?",
+        "Which stage runs the security scan?",
+    ]
+    for example in examples:
+        if st.button(example, key=f"ex_{example}"):
+            st.session_state["question"] = example
+
+
+# ─────────────────────────────────────────────────────────────
+# TAB 2 — LOG ANALYZER
+# ─────────────────────────────────────────────────────────────
+with tab2:
+    st.subheader("Analyze your failed CI/CD logs")
+
+    # Input method
+    input_method = st.radio(
+        "Input method:",
+        ["Paste log", "Upload log file"],
+        horizontal=True
+    )
+
+    log_text = ""
+
+    if input_method == "Paste log":
+        log_text = st.text_area(
+            "Paste your failed log here:",
+            height=200,
+            placeholder="Paste your Jenkins/K8s failed log here..."
+        )
+    else:
+        uploaded = st.file_uploader(
+            "Upload log file",
+            type=["log", "txt"]
+        )
+        if uploaded:
+            log_text = uploaded.read().decode("utf-8")
+            st.success(f"File uploaded: {uploaded.name}")
+            with st.expander("Preview log"):
+                st.code(log_text[:500])
+
+    if st.button("Analyze Log", type="primary", key="analyze_btn"):
+        if not log_text.strip():
+            st.warning("Please paste a log or upload a file!")
+        else:
+            with st.spinner("Detecting errors and analyzing..."):
+                # Detect errors
+                errors       = detect_errors(log_text)
+                failed_stage = detect_failed_stage(log_text)
+
+                # Retrieve context
+                search_query   = f"{failed_stage} {' '.join(errors)}"
+                context_chunks = retrieve(search_query, index, chunks, top_k=5)
+
+                # Get AI analysis
+                analysis = analyze_with_llm(
+                    log_text, errors, failed_stage, context_chunks
+                )
+
+            # Show detection results
+            col1, col2 = st.columns(2)
+            with col1:
+                st.markdown("### Detected Errors")
+                for error in errors:
+                    st.error(f"❌ {error}")
+            with col2:
+                st.markdown("### Failed Stage")
+                st.warning(f"⚠️ {failed_stage}")
+
+            # Show full analysis
+            st.markdown("### AI Analysis")
+            st.info(analysis)
+
+            # Show pipeline references
+            st.markdown("### Pipeline References Used")
+            for i, chunk in enumerate(context_chunks, 1):
+                with st.expander(
+                    f"Reference {i} — {chunk['source']} | {chunk['label']}"
+                ):
+                    st.code(chunk["content"][:400])
