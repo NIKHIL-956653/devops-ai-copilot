@@ -1,23 +1,17 @@
 # log_analyzer.py
 # PURPOSE: Phase 4 — CI/CD Log Analyzer
-# Reads a failed pipeline log, detects the error,
-# retrieves relevant pipeline context from FAISS,
-# and suggests an exact fix using Gemini LLM.
 
 import sys
+import re
+import ollama
 sys.path.insert(0, ".")
 
+from dotenv import load_dotenv
 from ingestion.retriever import load_vector_store, retrieve
 
-# ─────────────────────────────────────────────────────────────
-# CONFIG
-# ─────────────────────────────────────────────────────────────
-from dotenv import load_dotenv
-import os
 load_dotenv()
-import ollama
-MODEL = "qwen2.5:14b"
 
+MODEL = "qwen2.5:7b"
 
 # ─────────────────────────────────────────────────────────────
 # ERROR PATTERN DETECTOR
@@ -40,7 +34,6 @@ ERROR_PATTERNS = {
 
 
 def detect_errors(log_text: str) -> list:
-    """Scan log for known error patterns."""
     detected = []
     log_lower = log_text.lower()
     for error_type, keywords in ERROR_PATTERNS.items():
@@ -52,8 +45,6 @@ def detect_errors(log_text: str) -> list:
 
 
 def detect_failed_stage(log_text: str) -> str:
-    """Try to find which pipeline stage failed."""
-    import re
     patterns = [
         r"FATAL:\s*(.+?)\s*failed",
         r"stage\s*['\"](.+?)['\"]\s*failed",
@@ -72,11 +63,7 @@ def detect_failed_stage(log_text: str) -> str:
 
 def analyze_with_llm(log_text: str, errors: list,
                      failed_stage: str, context_chunks: list) -> str:
-    """
-    Send log + detected errors + pipeline context to Gemini.
-    Ask for root cause and exact fix.
-    """
-    # Build context from retrieved chunks
+
     context = ""
     for i, chunk in enumerate(context_chunks, 1):
         context += f"\n--- Pipeline Reference {i}: "
@@ -114,7 +101,9 @@ REFERENCE:
 (which file/stage from the context is relevant)
 """
 
-    response = ollama.chat(
+    # Call Ollama on host machine
+    client = ollama.Client(host="http://host.docker.internal:11434")
+    response = client.chat(
         model=MODEL,
         messages=[{"role": "user", "content": prompt}]
     )
@@ -127,28 +116,22 @@ REFERENCE:
 # ─────────────────────────────────────────────────────────────
 
 def analyze_log(log_text: str, index, chunks: list) -> None:
-    """Full pipeline log analysis."""
-
     print("\n" + "=" * 60)
     print("  DevOps AI Copilot — Log Analyzer")
     print("=" * 60)
 
-    # Step 1: Detect errors
     errors       = detect_errors(log_text)
     failed_stage = detect_failed_stage(log_text)
 
     print(f"\n  Detected errors : {', '.join(errors)}")
     print(f"  Failed stage    : {failed_stage}")
 
-    # Step 2: Build search query from errors
-    search_query = f"{failed_stage} {' '.join(errors)}"
+    search_query   = f"{failed_stage} {' '.join(errors)}"
     print(f"\n  Searching knowledge base for: '{search_query}'...")
 
-    # Step 3: Retrieve relevant chunks
     context_chunks = retrieve(search_query, index, chunks, top_k=5)
     print(f"  Found {len(context_chunks)} relevant pipeline references.")
 
-    # Step 4: Analyze with LLM
     print("\n  Analyzing with AI...\n")
     answer = analyze_with_llm(log_text, errors, failed_stage, context_chunks)
 
@@ -156,10 +139,6 @@ def analyze_log(log_text: str, index, chunks: list) -> None:
     print(answer)
     print("=" * 60)
 
-
-# ─────────────────────────────────────────────────────────────
-# ENTRY POINT
-# ─────────────────────────────────────────────────────────────
 
 def main():
     print("=" * 60)

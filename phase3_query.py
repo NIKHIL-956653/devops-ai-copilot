@@ -10,17 +10,10 @@ from ingestion.retriever import load_vector_store, retrieve
 
 load_dotenv()
 
-MODEL = "qwen2.5:14b"
+MODEL = "qwen2.5:7b"
 
 
 def ask(question: str, index, chunks: list) -> str:
-    """
-    1. Retrieve top 5 relevant chunks from FAISS
-    2. Build prompt with context
-    3. Send to Ollama (local LLM)
-    4. Return answer
-    """
-
     # Step 1: Retrieve relevant chunks
     results = retrieve(question, index, chunks, top_k=5)
 
@@ -45,8 +38,9 @@ QUESTION:
 
 ANSWER:"""
 
-    # Step 4: Call Ollama
-    response = ollama.chat(
+    # Step 4: Call Ollama on host machine
+    client = ollama.Client(host="http://host.docker.internal:11434")
+    response = client.chat(
         model=MODEL,
         messages=[{"role": "user", "content": prompt}]
     )
