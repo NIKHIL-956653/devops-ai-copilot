@@ -2,6 +2,7 @@
 # DevOps AI Copilot — Streamlit UI
 # Run: streamlit run app.py
 
+import os
 import sys
 import streamlit as st
 sys.path.insert(0, ".")
@@ -55,7 +56,31 @@ with st.sidebar:
 - project-39 (Wanderlust)
 """)
     st.markdown("---")
-    st.caption("Built with RAG + Gemini + FAISS")
+    st.markdown("### LLM Settings")
+    llm_choice = st.selectbox(
+        "Choose LLM:",
+        ["Ollama (Local)", "OpenRouter"]
+    )
+
+    if llm_choice == "Ollama (Local)":
+        st.success("Model: qwen2.5:7b")
+        st.info("Running locally - No API key needed!")
+
+    else:
+        api_key = st.text_input(
+            "Enter API Key:",
+            type="password",
+            placeholder="sk-or-v1-..."
+        )
+        if api_key:
+            os.environ["OPENROUTER_API_KEY"] = api_key
+            st.success("API key set!")
+        else:
+            st.warning("Please enter API key!")
+
+        st.markdown("[Get free API key](https://openrouter.ai)")
+
+    st.caption("Built with RAG + FAISS + Reranking")
 
 # ─────────────────────────────────────────────────────────────
 # MAIN TITLE
@@ -89,7 +114,7 @@ with tab1:
         else:
             with st.spinner("Searching knowledge base and generating answer..."):
                 # Get answer
-                answer = ask(question, index, chunks)
+                answer = ask(question, index, chunks, llm_choice)
 
                 # Get sources
                 sources = retrieve(question, index, chunks, top_k=3)

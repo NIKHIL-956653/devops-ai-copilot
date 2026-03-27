@@ -2,6 +2,8 @@
 # RAG Query System — using Ollama (local LLM)
 
 import sys
+import os
+import requests
 import ollama
 sys.path.insert(0, ".")
 
@@ -13,28 +15,27 @@ load_dotenv()
 MODEL = "qwen2.5:7b"
 
 
-def ask(question: str, index, chunks: list) -> str:
-    # Step 1: Retrieve and rerank chunks
-    results = retrieve_and_rerank(question, index, chunks, top_k=3)
+def ask(question: str, index, chunks: list,
+        llm_choice: str = "Ollama (Local)") -> str:
 
-    # Step 2: Filter irrelevant chunks
+    # Retrieve and rerank
+    results = retrieve_and_rerank(question, index, chunks, top_k=3)
     results = [r for r in results if r.get("rerank_score", 0) > 0]
 
     if not results:
         return "I could not find relevant information in the pipeline files."
 
-    # Step 3: Build context
+    # Build context
     context = ""
     for i, chunk in enumerate(results, 1):
         context += f"\n--- Source {i}: {chunk['source']} | {chunk['label']} ---\n"
         context += chunk["content"][:500]
         context += "\n"
 
-    # Step 4: Build prompt
+    # Build prompt
     prompt = f"""You are a DevOps AI assistant.
-You have been given relevant sections from real CI/CD pipeline files as context.
-Answer the user question based ONLY on the context provided.
-If the answer is not in the context, say "I could not find this in the pipeline files."
+Answer the question based ONLY on the context provided.
+If not found say "I could not find this in the pipeline files."
 
 CONTEXT:
 {context}
@@ -44,14 +45,34 @@ QUESTION:
 
 ANSWER:"""
 
-    # Step 5: Call Ollama
-    client = ollama.Client(host="http://localhost:11434")
-    response = client.chat(
-        model=MODEL,
-        messages=[{"role": "user", "content": prompt}]
-    )
+    # Call LLM based on choice
+    if llm_choice == "Ollama (Local)":
+        client = ollama.Client(host="http://localhost:11434")
+        response = client.chat(
+            model=MODEL,
+            messages=[{"role": "user", "content": prompt}]
+        )
+        return response["message"]["content"]
 
-    return response["message"]["content"]
+    elif llm_choice == "OpenRouter":
+        api_key = os.getenv("OPENROUTER_API_KEY")
+        headers = {
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json"
+        }
+        body = {
+            "model": "google/gemini-2.5-flash-lite",
+            "messages": [{"role": "user", "content": prompt}]
+        }
+        response = requests.post(
+            "https://openrouter.ai/api/v1/chat/completions",
+            headers=headers,
+            json=body
+        )
+        return response.json()["choices"][0]["message"]["content"]
+
+    else:
+        return "LLM not supported yet!"
 
 
 def main():
