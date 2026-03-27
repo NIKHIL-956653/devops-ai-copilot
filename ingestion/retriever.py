@@ -12,10 +12,13 @@ INDEX_PATH  = "vector_store/index.faiss"
 CHUNKS_PATH = "vector_store/chunks.pkl"
 
 
-def load_vector_store():
+def load_vector_store(
+    index_path="vector_store/index.faiss",
+    chunks_path="vector_store/chunks.pkl"
+):
     """Load FAISS index and chunks from disk."""
-    index = faiss.read_index(INDEX_PATH)
-    with open(CHUNKS_PATH, "rb") as f:
+    index = faiss.read_index(index_path)
+    with open(chunks_path, "rb") as f:
         chunks = pickle.load(f)
     return index, chunks
 

@@ -26,22 +26,31 @@ def main():
 
     # Load vector store
     print("\n  Loading vector store...")
-    index, chunks = load_vector_store()
+    index, chunks = load_vector_store(
+        index_path="vector_store/index.faiss",
+        chunks_path="vector_store/chunks.pkl"
+    )
     print(f"  Loaded {len(chunks)} chunks.\n")
 
     # Test questions with ground truth answers
     test_data = [
+        # DevOps questions
         {
             "question": "Which stage builds the Docker image?",
             "ground_truth": "Docker Build stage builds the Docker image"
         },
         {
-            "question": "Which projects use SonarQube?",
-            "ground_truth": "SonarQube is used for code quality analysis"
-        },
-        {
             "question": "Which stage deploys to Kubernetes?",
             "ground_truth": "Deploy to Kubernetes stage deploys the application"
+        },
+        # MLOps questions
+        {
+            "question": "What does the train function do?",
+            "ground_truth": "The train function trains the ML model"
+        },
+        {
+            "question": "What does the predict function do?",
+            "ground_truth": "The predict function makes predictions using trained model"
         },
     ]
 

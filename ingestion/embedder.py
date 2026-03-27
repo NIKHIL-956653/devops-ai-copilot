@@ -12,7 +12,11 @@ INDEX_PATH  = "vector_store/index.faiss"
 CHUNKS_PATH = "vector_store/chunks.pkl"
 
 
-def build_vector_store(chunks: list) -> None:
+def build_vector_store(
+    chunks: list,
+    index_path: str = "vector_store/index.faiss",
+    chunks_path: str = "vector_store/chunks.pkl"
+) -> None:
     """
     Takes all chunks, embeds them, stores in FAISS index.
     Saves both the index and the original chunks to disk.
@@ -37,13 +41,13 @@ def build_vector_store(chunks: list) -> None:
     print(f"  FAISS index built — {index.ntotal} vectors stored.")
 
     # Save to disk
-    os.makedirs("vector_store", exist_ok=True)
-    faiss.write_index(index, INDEX_PATH)
-    with open(CHUNKS_PATH, "wb") as f:
+    os.makedirs(os.path.dirname(index_path), exist_ok=True)
+    faiss.write_index(index, index_path)
+    with open(chunks_path, "wb") as f:
         pickle.dump(chunks, f)
 
-    print(f"  Saved index  -> {INDEX_PATH}")
-    print(f"  Saved chunks -> {CHUNKS_PATH}")
+    print(f"  Saved index  -> {index_path}")
+    print(f"  Saved chunks -> {chunks_path}")
 
 
 def load_vector_store():

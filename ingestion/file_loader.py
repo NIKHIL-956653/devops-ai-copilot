@@ -1,7 +1,14 @@
 # ingestion/file_loader.py
 import os
 
-SUPPORTED_EXTENSIONS = {".yaml", ".yml", ".sh", ".env", ".groovy"}
+SUPPORTED_EXTENSIONS = {
+    ".yaml", ".yml",
+    ".sh", ".env",
+    ".groovy",
+    ".py",
+    ".txt",
+    ".json",
+}
 SUPPORTED_FILENAMES  = {"Jenkinsfile", "Dockerfile"}
 
 def is_relevant_file(filename: str) -> bool:
@@ -38,4 +45,7 @@ def _detect_type(filename: str) -> str:
     return {
         ".yaml": "yaml", ".yml": "yaml",
         ".sh":   "shell", ".env": "env", ".groovy": "groovy",
+        ".py":   "python",
+        ".txt":  "text",
+        ".json": "json",
     }.get(ext, "unknown")

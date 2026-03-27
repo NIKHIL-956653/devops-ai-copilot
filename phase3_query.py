@@ -20,7 +20,7 @@ def ask(question: str, index, chunks: list,
 
     # Retrieve and rerank
     results = retrieve_and_rerank(question, index, chunks, top_k=3)
-    results = [r for r in results if r.get("rerank_score", 0) > 0]
+    results = [r for r in results if r.get("rerank_score", 0) > -50]
 
     if not results:
         return "I could not find relevant information in the pipeline files."

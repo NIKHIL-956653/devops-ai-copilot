@@ -42,6 +42,9 @@ def chunk_file(file_dict: dict) -> list[dict]:
         # Small self-contained files → one chunk each
         return [_make_chunk(source, ftype, ftype.capitalize(), content)]
 
+    if ftype == "python":
+        return _chunk_python(content, source)
+
     # Fallback for unknown types
     return [_make_chunk(source, ftype, "full-file", content)]
 
@@ -240,6 +243,48 @@ def _make_chunk(source: str, ftype: str, label: str, content: str) -> dict:
         "label":   label,
         "content": content,
     }
+
+
+# ════════════════════════════════════════════════════════════════════
+# PYTHON CHUNKER  →  split on def / class definitions
+# ════════════════════════════════════════════════════════════════════
+
+def _chunk_python(content: str, source: str) -> list[dict]:
+    """
+    Split Python files into meaningful chunks.
+    Split by functions and classes.
+    """
+    chunks = []
+
+    func_pattern = re.compile(
+        r"^(def\s+\w+|class\s+\w+)",
+        re.MULTILINE
+    )
+    matches = list(func_pattern.finditer(content))
+
+    if not matches:
+        return [_make_chunk(source, "python", "full-script", content)]
+
+    # Preamble before first function
+    preamble = content[:matches[0].start()].strip()
+    if preamble:
+        chunks.append(_make_chunk(source, "python", "imports", preamble))
+
+    # Each function/class as chunk
+    for i, match in enumerate(matches):
+        name  = match.group(0).strip()
+        start = match.start()
+        end   = matches[i + 1].start() if i + 1 < len(matches) else len(content)
+        block = content[start:end].strip()
+
+        chunks.append(_make_chunk(
+            source  = source,
+            ftype   = "python",
+            label   = name,
+            content = block,
+        ))
+
+    return chunks
 
 
 # ════════════════════════════════════════════════════════════════════

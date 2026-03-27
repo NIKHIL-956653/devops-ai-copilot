@@ -6,27 +6,37 @@ from ingestion.chunker     import chunk_all
 from ingestion.embedder    import build_vector_store
 from collections import Counter
 
-DATA_DIR = "data"
+DEVOPS_DIR = "data/devops"
+MLOPS_DIR  = "data/mlops"
 
 def main():
     print("=" * 55)
-    print("  DevOps AI Copilot - Phase 1+2: Ingest + Embed")
+    print("  DevOps + MLOps AI Copilot")
     print("=" * 55)
 
-    # Phase 1
-    files = load_files(DATA_DIR)
-    print(f"\n  Files loaded: {len(files)}")
+    # DevOps
+    print("\n  Loading DevOps files...")
+    devops_files  = load_files(DEVOPS_DIR)
+    devops_chunks = chunk_all(devops_files)
+    print(f"  DevOps chunks: {len(devops_chunks)}")
+    build_vector_store(
+        devops_chunks,
+        index_path="vector_store/devops/index.faiss",
+        chunks_path="vector_store/devops/chunks.pkl"
+    )
 
-    chunks = chunk_all(files)
-    print(f"  Chunks produced: {len(chunks)}")
-    for ctype, n in Counter(c["type"] for c in chunks).items():
-        print(f"    {ctype:15s} -> {n}")
+    # MLOps
+    print("\n  Loading MLOps files...")
+    mlops_files  = load_files(MLOPS_DIR)
+    mlops_chunks = chunk_all(mlops_files)
+    print(f"  MLOps chunks: {len(mlops_chunks)}")
+    build_vector_store(
+        mlops_chunks,
+        index_path="vector_store/mlops/index.faiss",
+        chunks_path="vector_store/mlops/chunks.pkl"
+    )
 
-    # Phase 2
-    print("\n  Building vector store...")
-    build_vector_store(chunks)
-
-    print("\n  [Phase 2 complete] Vector store ready!\n")
+    print("\n  [Complete] Both stores ready!\n")
 
 if __name__ == "__main__":
     main()

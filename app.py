@@ -24,10 +24,19 @@ st.set_page_config(
 # LOAD VECTOR STORE ONCE
 # ─────────────────────────────────────────────────────────────
 @st.cache_resource
-def load_store():
-    return load_vector_store()
-
-index, chunks = load_store()
+def load_store(domain="DevOps"):
+    if domain == "DevOps":
+        return load_vector_store(
+            index_path="vector_store/devops/index.faiss",
+            chunks_path="vector_store/devops/chunks.pkl"
+        )
+    elif domain == "MLOps":
+        return load_vector_store(
+            index_path="vector_store/mlops/index.faiss",
+            chunks_path="vector_store/mlops/chunks.pkl"
+        )
+    else:
+        return load_vector_store()
 
 # ─────────────────────────────────────────────────────────────
 # SIDEBAR
@@ -48,13 +57,12 @@ with st.sidebar:
 - Get root cause and fix
 """)
     st.markdown("---")
-    st.markdown("### Knowledge Base")
-    st.success(f"✅ {len(chunks)} chunks loaded")
-    st.markdown("""
-- project-06 (CI/CD Pipeline)
-- project-38 (Blogging App)
-- project-39 (Wanderlust)
-""")
+    st.markdown("### Domain")
+    domain = st.selectbox(
+        "Select domain:",
+        ["DevOps", "MLOps", "Both"]
+    )
+
     st.markdown("---")
     st.markdown("### LLM Settings")
     llm_choice = st.selectbox(
@@ -81,6 +89,12 @@ with st.sidebar:
         st.markdown("[Get free API key](https://openrouter.ai)")
 
     st.caption("Built with RAG + FAISS + Reranking")
+
+index, chunks = load_store(domain)
+
+with st.sidebar:
+    st.markdown("### Knowledge Base")
+    st.success(f"✅ {len(chunks)} chunks loaded")
 
 # ─────────────────────────────────────────────────────────────
 # MAIN TITLE
