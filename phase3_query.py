@@ -14,17 +14,23 @@ MODEL = "qwen2.5:7b"
 
 
 def ask(question: str, index, chunks: list) -> str:
-    # Step 1: Retrieve relevant chunks
+    # Step 1: Retrieve and rerank chunks
     results = retrieve_and_rerank(question, index, chunks, top_k=3)
 
-    # Step 2: Build context
+    # Step 2: Filter irrelevant chunks
+    results = [r for r in results if r.get("rerank_score", 0) > 0]
+
+    if not results:
+        return "I could not find relevant information in the pipeline files."
+
+    # Step 3: Build context
     context = ""
     for i, chunk in enumerate(results, 1):
         context += f"\n--- Source {i}: {chunk['source']} | {chunk['label']} ---\n"
         context += chunk["content"][:500]
         context += "\n"
 
-    # Step 3: Build prompt
+    # Step 4: Build prompt
     prompt = f"""You are a DevOps AI assistant.
 You have been given relevant sections from real CI/CD pipeline files as context.
 Answer the user question based ONLY on the context provided.
@@ -38,7 +44,7 @@ QUESTION:
 
 ANSWER:"""
 
-    # Step 4: Call Ollama on host machine
+    # Step 5: Call Ollama
     client = ollama.Client(host="http://localhost:11434")
     response = client.chat(
         model=MODEL,
@@ -50,8 +56,8 @@ ANSWER:"""
 
 def main():
     print("=" * 55)
-    print("  DevOps AI Copilot — Phase 3: RAG Query System")
-    print("  Running on Ollama (local) — No API key needed!")
+    print("  DevOps AI Copilot - Phase 3: RAG Query System")
+    print("  Running on Ollama (local) - No API key needed!")
     print("=" * 55)
 
     print("\n  Loading vector store...")
