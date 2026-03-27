@@ -6,7 +6,7 @@ import ollama
 sys.path.insert(0, ".")
 
 from dotenv import load_dotenv
-from ingestion.retriever import load_vector_store, retrieve
+from ingestion.retriever import load_vector_store, retrieve, retrieve_and_rerank
 
 load_dotenv()
 
@@ -15,7 +15,7 @@ MODEL = "qwen2.5:7b"
 
 def ask(question: str, index, chunks: list) -> str:
     # Step 1: Retrieve relevant chunks
-    results = retrieve(question, index, chunks, top_k=5)
+    results = retrieve_and_rerank(question, index, chunks, top_k=3)
 
     # Step 2: Build context
     context = ""
@@ -39,7 +39,7 @@ QUESTION:
 ANSWER:"""
 
     # Step 4: Call Ollama on host machine
-    client = ollama.Client(host="http://host.docker.internal:11434")
+    client = ollama.Client(host="http://localhost:11434")
     response = client.chat(
         model=MODEL,
         messages=[{"role": "user", "content": prompt}]

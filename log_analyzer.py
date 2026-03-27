@@ -7,7 +7,7 @@ import ollama
 sys.path.insert(0, ".")
 
 from dotenv import load_dotenv
-from ingestion.retriever import load_vector_store, retrieve
+from ingestion.retriever import load_vector_store, retrieve, retrieve_and_rerank
 
 load_dotenv()
 
@@ -102,7 +102,7 @@ REFERENCE:
 """
 
     # Call Ollama on host machine
-    client = ollama.Client(host="http://host.docker.internal:11434")
+    client = ollama.Client(host="http://localhost:11434")
     response = client.chat(
         model=MODEL,
         messages=[{"role": "user", "content": prompt}]
@@ -129,7 +129,7 @@ def analyze_log(log_text: str, index, chunks: list) -> None:
     search_query   = f"{failed_stage} {' '.join(errors)}"
     print(f"\n  Searching knowledge base for: '{search_query}'...")
 
-    context_chunks = retrieve(search_query, index, chunks, top_k=5)
+    context_chunks = retrieve_and_rerank(search_query, index, chunks, top_k=3)
     print(f"  Found {len(context_chunks)} relevant pipeline references.")
 
     print("\n  Analyzing with AI...\n")

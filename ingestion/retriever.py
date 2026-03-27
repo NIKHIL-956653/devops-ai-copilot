@@ -54,3 +54,23 @@ def print_results(query: str, results: list) -> None:
         print("-" * 60)
         print(chunk["content"][:300])
         print("-" * 60)
+
+
+def retrieve_and_rerank(query: str, index, chunks: list,
+                        top_k: int = 3) -> list:
+    """
+    Step 1: Retrieve top 10 chunks from FAISS
+    Step 2: Rerank to get best top_k chunks
+    
+    Better than plain retrieve! 🔥
+    """
+    from ingestion.reranker import rerank
+
+    # Get more chunks first
+    print(f"  Retrieving top 10 chunks from FAISS...")
+    initial_results = retrieve(query, index, chunks, top_k=10)
+
+    # Rerank to get best 3
+    reranked_results = rerank(query, initial_results, top_k=top_k)
+
+    return reranked_results
