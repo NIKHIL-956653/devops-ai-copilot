@@ -34,6 +34,8 @@ def ask(question: str, index, chunks: list,
 
     # Build prompt
     prompt = f"""You are a DevOps AI assistant.
+Always mention the EXACT SOURCE FILE and PROJECT NAME in your answer!
+Be specific about which project each answer comes from.
 Answer the question based ONLY on the context provided.
 If not found say "I could not find this in the pipeline files."
 
