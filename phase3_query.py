@@ -34,10 +34,10 @@ def ask(question: str, index, chunks: list,
 
     # Build prompt
     prompt = f"""You are a DevOps AI assistant.
-Always mention the EXACT SOURCE FILE and PROJECT NAME in your answer!
-Be specific about which project each answer comes from.
-Answer the question based ONLY on the context provided.
-If not found say "I could not find this in the pipeline files."
+You have been given relevant sections from real CI/CD pipeline files as context.
+Answer the user question based ONLY on the context provided.
+Mention the source file and project name in your answer.
+If the answer is not in the context, say "I could not find this in the pipeline files."
 
 CONTEXT:
 {context}

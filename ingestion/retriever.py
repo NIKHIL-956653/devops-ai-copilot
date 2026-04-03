@@ -64,16 +64,62 @@ def retrieve_and_rerank(query: str, index, chunks: list,
     """
     Step 1: Retrieve top 10 chunks from FAISS
     Step 2: Rerank to get best top_k chunks
-    
+
     Better than plain retrieve! 🔥
     """
     from ingestion.reranker import rerank
 
-    # Get more chunks first
-    print(f"  Retrieving top 10 chunks from FAISS...")
-    initial_results = retrieve(query, index, chunks, top_k=10)
+    # Use Hybrid Search instead of FAISS only!
+    print(f"  Hybrid searching top 10 chunks...")
+    initial_results = hybrid_search(query, index, chunks, top_k=10)
 
-    # Rerank to get best 3
+    # Rerank to get best top_k
     reranked_results = rerank(query, initial_results, top_k=top_k)
-
     return reranked_results
+
+
+def hybrid_search(query: str, index, chunks: list, top_k: int = 10) -> list:
+    """
+    Hybrid Search = FAISS (semantic) + BM25 (keyword)
+    Combines both scores for better retrieval!
+    """
+    from rank_bm25 import BM25Okapi
+    import numpy as np
+
+    # Step 1 — BM25 keyword search
+    tokenized_chunks = [c["content"].lower().split() for c in chunks]
+    bm25 = BM25Okapi(tokenized_chunks)
+    tokenized_query = query.lower().split()
+    bm25_scores = bm25.get_scores(tokenized_query)
+
+    # Normalize BM25 scores 0 to 1
+    if bm25_scores.max() > 0:
+        bm25_scores = bm25_scores / bm25_scores.max()
+
+    # Step 2 — FAISS semantic search
+    model = SentenceTransformer(MODEL_NAME)
+    query_vec = np.array(model.encode([query]), dtype="float32")
+    distances, indices = index.search(query_vec, len(chunks))
+
+    # Normalize FAISS scores 0 to 1
+    faiss_scores = np.zeros(len(chunks))
+    for dist, idx in zip(distances[0], indices[0]):
+        if idx < len(chunks):
+            faiss_scores[idx] = 1 / (1 + dist)
+
+    # Step 3 — Combine scores
+    # 50% FAISS + 50% BM25
+    combined_scores = 0.5 * faiss_scores + 0.5 * bm25_scores
+
+    # Step 4 — Get top_k results
+    top_indices = combined_scores.argsort()[::-1][:top_k]
+
+    results = []
+    for idx in top_indices:
+        chunk = chunks[idx].copy()
+        chunk["score"] = float(combined_scores[idx])
+        chunk["bm25_score"] = float(bm25_scores[idx])
+        chunk["faiss_score"] = float(faiss_scores[idx])
+        results.append(chunk)
+
+    return results

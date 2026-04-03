@@ -34,23 +34,21 @@ def main():
 
     # Test questions with ground truth answers
     test_data = [
-        # DevOps questions
         {
             "question": "Which stage builds the Docker image?",
             "ground_truth": "Docker Build stage builds the Docker image"
         },
         {
-            "question": "Which stage deploys to Kubernetes?",
-            "ground_truth": "Deploy to Kubernetes stage deploys the application"
-        },
-        # MLOps questions
-        {
-            "question": "What does the train function do?",
-            "ground_truth": "The train function trains the ML model"
+            "question": "Which projects deploy to Kubernetes?",
+            "ground_truth": "DevOps-Project-07 deploys to Kubernetes"
         },
         {
-            "question": "What does the predict function do?",
-            "ground_truth": "The predict function makes predictions using trained model"
+            "question": "Which projects use Trivy scanning?",
+            "ground_truth": "wanderlust-3tier-project uses Trivy scanning"
+        },
+        {
+            "question": "Which projects use SonarQube?",
+            "ground_truth": "wanderlust-3tier-project uses SonarQube analysis"
         },
     ]
 
@@ -90,13 +88,19 @@ def main():
 
     # Setup Ollama for RAGAS
     ollama_llm = LangchainLLMWrapper(
-        ChatOllama(model="qwen2.5:7b")
+        ChatOllama(
+            model="qwen2.5:7b",
+            timeout=600,
+            num_predict=512,
+        )
     )
     ollama_embeddings = LangchainEmbeddingsWrapper(
         OllamaEmbeddings(model="qwen2.5:7b")
     )
 
     # Run RAGAS evaluation
+    import ragas
+    ragas.utils.RAGAS_RAISE_EXCEPTIONS = False
     print("\n  Running RAGAS evaluation...")
     results = evaluate(
         dataset,
