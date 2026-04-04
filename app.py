@@ -5,6 +5,8 @@
 import os
 import sys
 import streamlit as st
+
+MODEL = "qwen2.5:7b"
 sys.path.insert(0, ".")
 
 from ingestion.retriever import load_vector_store, retrieve
@@ -99,8 +101,15 @@ with st.sidebar:
 # ─────────────────────────────────────────────────────────────
 # MAIN TITLE
 # ─────────────────────────────────────────────────────────────
-st.title("🤖 DevOps AI Copilot")
-st.caption("Ask questions about your pipelines or analyze failed CI/CD logs")
+if domain == "DevOps":
+    st.title("🤖 DevOps AI Copilot")
+    st.caption("Ask questions about your DevOps pipelines")
+elif domain == "MLOps":
+    st.title("🧠 MLOps AI Copilot")
+    st.caption("Ask questions about your MLOps pipelines")
+else:
+    st.title("🤖 DevOps + MLOps AI Copilot")
+    st.caption("Ask questions about DevOps and MLOps pipelines")
 st.markdown("---")
 
 # ─────────────────────────────────────────────────────────────
@@ -131,7 +140,15 @@ with tab1:
                 answer = ask(question, index, chunks, llm_choice)
 
                 # Get sources
-                sources = retrieve(question, index, chunks, top_k=3)
+                results = retrieve(question, index, chunks, top_k=3)
+                sources = results
+
+            # Show metrics
+            col1, col2, col3, col4 = st.columns(4)
+            col1.metric("Model", MODEL)
+            col2.metric("Chunks Used", len(results))
+            col3.metric("Domain", domain)
+            col4.metric("LLM", llm_choice)
 
             # Show answer
             st.markdown("### Answer")
@@ -219,7 +236,13 @@ with tab2:
                 st.markdown("### Failed Stage")
                 st.warning(f"⚠️ {failed_stage}")
 
-            # Show full analysis
+            # Show metrics
+            col1, col2, col3 = st.columns(3)
+            col1.metric("Errors Found", len(errors))
+            col2.metric("Chunks Used", len(context_chunks))
+            col3.metric("Domain", domain)
+
+            # Show analysis
             st.markdown("### AI Analysis")
             st.info(analysis)
 

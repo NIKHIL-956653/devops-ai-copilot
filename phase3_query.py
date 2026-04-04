@@ -19,8 +19,8 @@ def ask(question: str, index, chunks: list,
         llm_choice: str = "Ollama (Local)") -> str:
 
     # Retrieve and rerank
-    results = retrieve_and_rerank(question, index, chunks, top_k=3)
-    results = [r for r in results if r.get("rerank_score", 0) > -50]
+    results = retrieve_and_rerank(question, index, chunks, top_k=5)
+    results = [r for r in results if r.get("rerank_score", 0) > -999]
 
     if not results:
         return "I could not find relevant information in the pipeline files."
