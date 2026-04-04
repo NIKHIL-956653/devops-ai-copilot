@@ -49,7 +49,8 @@ ANSWER:"""
 
     # Call LLM based on choice
     if llm_choice == "Ollama (Local)":
-        client = ollama.Client(host="http://localhost:11434")
+        ollama_host = os.getenv("OLLAMA_HOST", "http://localhost:11434")
+        client = ollama.Client(host=ollama_host)
         response = client.chat(
             model=MODEL,
             messages=[{"role": "user", "content": prompt}]

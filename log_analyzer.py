@@ -1,6 +1,7 @@
 # log_analyzer.py
 # PURPOSE: Phase 4 — CI/CD Log Analyzer
 
+import os
 import sys
 import re
 import ollama
@@ -8,6 +9,7 @@ sys.path.insert(0, ".")
 
 from dotenv import load_dotenv
 from ingestion.retriever import load_vector_store, retrieve, retrieve_and_rerank
+from rules import DEVOPS_RULES
 
 load_dotenv()
 
@@ -71,38 +73,28 @@ def analyze_with_llm(log_text: str, errors: list,
         context += chunk["content"][:400]
         context += "\n"
 
-    prompt = f"""You are a senior DevOps engineer and CI/CD expert.
-A pipeline has failed. Analyze the log and provide a clear diagnosis and fix.
+    prompt = f"""You are a senior DevOps and MLOps engineer.
 
-DETECTED ERRORS:
-{', '.join(errors)}
+{DEVOPS_RULES}
 
-FAILED STAGE:
-{failed_stage}
-
-FAILED LOG:
-{log_text[:1000]}
-
-RELEVANT PIPELINE CONTEXT FROM OUR CODEBASE:
-{context}
-
-Provide your response in this exact format:
+A pipeline has failed. You MUST respond using ALL 6 sections.
 
 ISSUE SUMMARY:
-(what went wrong in simple words)
-
 ROOT CAUSE:
-(technical reason why it failed)
-
+HOW TO CONFIRM:
 FIX:
-(exact steps to fix it)
-
+PREVENTION:
 REFERENCE:
-(which file/stage from the context is relevant)
+
+DETECTED ERRORS: {', '.join(errors)}
+FAILED STAGE: {failed_stage}
+FAILED LOG: {log_text[:1000]}
+PIPELINE CONTEXT: {context}
 """
 
     # Call Ollama on host machine
-    client = ollama.Client(host="http://localhost:11434")
+    ollama_host = os.getenv("OLLAMA_HOST", "http://localhost:11434")
+    client = ollama.Client(host=ollama_host)
     response = client.chat(
         model=MODEL,
         messages=[{"role": "user", "content": prompt}]

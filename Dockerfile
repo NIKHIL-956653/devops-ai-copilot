@@ -13,15 +13,7 @@ RUN pip install --no-cache-dir \
     torch --index-url https://download.pytorch.org/whl/cpu
 
 # Install everything else
-RUN pip install --no-cache-dir \
-    sentence-transformers \
-    faiss-cpu \
-    numpy \
-    pyyaml \
-    requests \
-    python-dotenv \
-    streamlit \
-    ollama
+RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 
