@@ -18,36 +18,46 @@ MODEL = "qwen2.5:7b"
 def ask(question: str, index, chunks: list,
         llm_choice: str = "Ollama (Local)") -> str:
 
-    # Retrieve and rerank
     results = retrieve_and_rerank(question, index, chunks, top_k=5)
     results = [r for r in results if r.get("rerank_score", 0) > -999]
 
-    if not results:
-        return "I could not find relevant information in the pipeline files."
+    # Check context quality
+    has_good_context = len(results) > 0 and any(
+        c.get("rerank_score", 0) > 0 for c in results
+    )
 
-    # Build context
     context = ""
-    for i, chunk in enumerate(results, 1):
-        context += f"\n--- Source {i}: {chunk['source']} | {chunk['label']} ---\n"
-        context += chunk["content"][:500]
-        context += "\n"
+    if results:
+        for i, chunk in enumerate(results, 1):
+            context += f"\n--- Source {i}: {chunk['source']} | {chunk['label']} ---\n"
+            context += chunk["content"][:500]
+            context += "\n"
 
-    # Build prompt
-    prompt = f"""You are a DevOps AI assistant.
-You have been given relevant sections from real CI/CD pipeline files as context.
-Answer the user question based ONLY on the context provided.
-Mention the source file and project name in your answer.
-If the answer is not in the context, say "I could not find this in the pipeline files."
+    if has_good_context:
+        instruction = "Answer based on the pipeline context provided."
+    else:
+        instruction = """No strong pipeline match found.
+Use your DevOps/MLOps domain knowledge to answer."""
+
+    prompt = f"""You are a senior DevOps engineer.
+Answer like a senior engineer in an interview - concise and direct!
+
+RULES:
+- Maximum 5 lines for simple questions
+- Give ONLY top 1 root cause
+- No long explanations
+- Commands only when necessary
+- No bullet points unless needed
+
+{instruction}
 
 CONTEXT:
-{context}
+{context if context else "Use domain expertise."}
 
-QUESTION:
-{question}
+QUESTION: {question}
 
-ANSWER:"""
+ANSWER (be concise):"""
 
-    # Call LLM based on choice
     if llm_choice == "Ollama (Local)":
         ollama_host = os.getenv("OLLAMA_HOST", "http://localhost:11434")
         client = ollama.Client(host=ollama_host)
@@ -74,8 +84,7 @@ ANSWER:"""
         )
         return response.json()["choices"][0]["message"]["content"]
 
-    else:
-        return "LLM not supported yet!"
+    return "LLM not supported!"
 
 
 def main():

@@ -66,33 +66,68 @@ def detect_failed_stage(log_text: str) -> str:
 def analyze_with_llm(log_text: str, errors: list,
                      failed_stage: str, context_chunks: list) -> str:
 
+    # Check if we have good context
+    has_context = len(context_chunks) > 0 and any(
+        c.get("rerank_score", 0) > -10 for c in context_chunks
+    )
+
     context = ""
-    for i, chunk in enumerate(context_chunks, 1):
-        context += f"\n--- Pipeline Reference {i}: "
-        context += f"{chunk['source']} | {chunk['label']} ---\n"
-        context += chunk["content"][:400]
-        context += "\n"
+    if has_context:
+        for i, chunk in enumerate(context_chunks, 1):
+            context += f"\n--- Pipeline Reference {i}: "
+            context += f"{chunk['source']} | {chunk['label']} ---\n"
+            context += chunk["content"][:400]
+            context += "\n"
+        context_instruction = "Use the pipeline context below to answer."
+    else:
+        context_instruction = """No specific pipeline files found.
+Use your domain expertise and the rules below to diagnose."""
 
     prompt = f"""You are a senior DevOps and MLOps engineer.
+Diagnose like an expert - pick the MOST LIKELY cause, not all possibilities.
 
 {DEVOPS_RULES}
 
-A pipeline has failed. You MUST respond using ALL 6 sections.
+STRICT OUTPUT RULES:
+- Pick TOP 1 root cause based on error pattern mapping
+- Only add secondary cause if confidence is Medium
+- NEVER list 3+ causes
+- Be concise - answer like senior engineer in interview
+- Max 3 lines per section
 
-ISSUE SUMMARY:
-ROOT CAUSE:
-HOW TO CONFIRM:
-FIX:
-PREVENTION:
-REFERENCE:
+SIGNAL ANALYSIS:
+- Map detected errors to error patterns above
+- Use signals (empty logs, exit codes, error type) to prioritize
+- Public image + auth error = config issue NOT credentials
 
 DETECTED ERRORS: {', '.join(errors)}
 FAILED STAGE: {failed_stage}
-FAILED LOG: {log_text[:1000]}
-PIPELINE CONTEXT: {context}
+FAILED LOG:
+{log_text[:1000]}
+
+PIPELINE CONTEXT:
+{context if context else "No files found. Use domain knowledge."}
+
+RESPOND IN THIS EXACT FORMAT:
+
+ROOT CAUSE (most likely):
+(1-2 sentences max)
+
+WHY:
+(map to specific signal from log)
+
+HOW TO CONFIRM:
+(1-2 exact commands only)
+
+FIX:
+(2-3 exact steps)
+
+PREVENTION:
+(1-2 lines)
+
+CONFIDENCE: High/Medium/Low
 """
 
-    # Call Ollama on host machine
     ollama_host = os.getenv("OLLAMA_HOST", "http://localhost:11434")
     client = ollama.Client(host=ollama_host)
     response = client.chat(

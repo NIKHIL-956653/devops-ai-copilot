@@ -94,3 +94,121 @@ Always end with:
   Confidence: Medium → multiple possibilities
   Confidence: Low    → needs more logs to diagnose
 """
+
+FALLBACK_RULES = """
+=== FALLBACK REASONING ===
+When no pipeline files found, reason like this:
+
+Docker errors:
+  → Check public vs private image first
+  → Check credential config corruption
+  → Check network connectivity
+  → Check rate limiting
+
+Kubernetes errors:
+  → Check resource limits first
+  → Check image availability
+  → Check namespace permissions
+
+Jenkins errors:
+  → Check agent availability
+  → Check plugin versions
+  → Check credential store
+
+MLOps errors:
+  → Check data quality first
+  → Check hyperparameters
+  → Check GPU memory
+  → Check dependencies
+
+ALWAYS provide actionable fix even without context!
+"""
+
+ERROR_PATTERN_MAPPING = """
+=== ERROR PATTERN MAPPING ===
+Use these patterns to identify ROOT CAUSE with HIGH confidence:
+
+KUBERNETES PATTERNS:
+CrashLoopBackOff + empty logs + failed to start
+  → ROOT CAUSE: ENTRYPOINT or startup config issue
+  → NOT: imagePullSecrets (low probability)
+  → CONFIRM: kubectl describe pod | grep -A5 "State:"
+  → FIX: Check CMD/ENTRYPOINT in Dockerfile
+
+CrashLoopBackOff + logs exist + exit code 1
+  → ROOT CAUSE: Application startup error
+  → CONFIRM: kubectl logs <pod> --previous
+  → FIX: Fix application config/env vars
+
+ImagePullBackOff
+  → ROOT CAUSE: Image not found OR registry auth failed
+  → CONFIRM: docker pull <image> manually
+  → FIX: Check image tag exists, check imagePullSecrets
+
+Exit code 137
+  → ROOT CAUSE: OOMKilled - memory limit too low
+  → CONFIRM: kubectl describe pod | grep OOM
+  → FIX: Increase memory limits in deployment.yaml
+
+Exit code 139
+  → ROOT CAUSE: Segmentation fault in application
+  → FIX: Check application code for memory issues
+
+Pending pods
+  → ROOT CAUSE: Insufficient resources on nodes
+  → CONFIRM: kubectl describe node | grep -A5 "Allocated"
+  → FIX: Add more nodes or reduce resource requests
+
+DOCKER PATTERNS:
+connection refused + docker pull public image
+  → ROOT CAUSE: Docker daemon not running OR corrupted config
+  → NOT: Missing credentials (public image!)
+  → CONFIRM: sudo systemctl status docker
+  → FIX: sudo systemctl restart docker
+
+unauthorized + private registry
+  → ROOT CAUSE: Invalid or expired credentials
+  → CONFIRM: docker login <registry>
+  → FIX: Update credentials in Jenkins/K8s secret
+
+failed to solve + build
+  → ROOT CAUSE: Base image unavailable OR network issue
+  → CONFIRM: docker pull <base-image>
+  → FIX: Check base image tag exists
+
+JENKINS PATTERNS:
+stage timeout
+  → ROOT CAUSE: Process hanging or slow network
+  → CONFIRM: Check Jenkins agent logs
+  → FIX: Increase timeout or fix slow process
+
+no such DSL method
+  → ROOT CAUSE: Missing Jenkins plugin
+  → FIX: Install required plugin
+
+MLOPS PATTERNS:
+NaN loss + epoch 1-2
+  → ROOT CAUSE: Learning rate too high OR data not normalized
+  → CONFIRM: Print data stats before training
+  → FIX: Reduce learning rate by 10x, normalize data
+
+CUDA out of memory
+  → ROOT CAUSE: Batch size too large for GPU
+  → CONFIRM: nvidia-smi
+  → FIX: Reduce batch_size by half
+
+Model not converging + loss plateau
+  → ROOT CAUSE: Learning rate too low OR wrong optimizer
+  → FIX: Use learning rate scheduler, try Adam optimizer
+
+=== PRIORITIZATION RULES ===
+ALWAYS:
+1. Map error signals to pattern above FIRST
+2. Pick TOP 1 most likely cause
+3. Only mention secondary cause if confidence < High
+4. NEVER list 3+ causes - it shows weak diagnosis
+5. Empty logs + crash = startup issue NOT image issue
+6. Public image + auth error = config corruption NOT credentials
+"""
+
+DEVOPS_RULES = DEVOPS_RULES + FALLBACK_RULES + ERROR_PATTERN_MAPPING

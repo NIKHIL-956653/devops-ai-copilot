@@ -154,12 +154,17 @@ with tab1:
             st.markdown("### Answer")
             st.success(answer)
 
-            # Show sources if checked
+            # RAG Transparency
             if show_sources:
                 st.markdown("### Retrieved Sources")
-                for i, source in enumerate(sources, 1):
-                    with st.expander(f"Source {i} — {source['source']} | {source['label']} | Score: {source['score']}"):
+                for i, source in enumerate(results, 1):
+                    rerank = source.get('rerank_score', 0)
+                    quality = "🟢 Strong" if rerank > 0 else "🟡 Weak" if rerank > -10 else "🔴 Poor"
+                    with st.expander(
+                        f"Source {i} — {source['source']} | {quality}"
+                    ):
                         st.code(source["content"][:400])
+                        st.caption(f"Rerank Score: {rerank:.3f}")
 
     # Example questions
     st.markdown("---")
